@@ -1,0 +1,55 @@
+name: workflow audit
+
+# Checks .github/workflows/actions.lock against the workflows and upstream:
+# every action must be pinned there to a verified commit. After changing a
+# workflow, run `gh actions-lock` and commit the updated lockfile.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/**
+  push:
+    branches:
+      - main
+    paths:
+      - .github/workflows/**
+
+permissions: {}
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install gh-actions-lock
+        run: gh extension install github/gh-actions-lock --pin v0.4.1
+      - name: Verify the lockfile against the workflows and upstream
+        run: gh actions-lock --verify
+
+  # Audits the workflows for unsafe patterns (persisted credentials, template
+  # injection, missing permissions). Any finding fails the job: fix it, or add
+  # `# zizmor: ignore[<audit>] <reason>` on the line when it is intended.
+  zizmor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install zizmor
+        uses: jdx/mise-action@v5.2.6
+        with:
+          install_args: zizmor@1.32.0
+      - name: Audit the workflows with zizmor
+        run: mise exec zizmor@1.32.0 -- zizmor --format=github .github/workflows/

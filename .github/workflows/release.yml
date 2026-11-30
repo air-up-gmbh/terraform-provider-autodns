@@ -8,31 +8,34 @@ on:
     tags:
       - 'v*'
 
-# Releases need permissions to read and write the repository contents.
-# GitHub considers creating releases and uploading assets as writing contents.
-permissions:
-  contents: write
+permissions: {}
 
 jobs:
   goreleaser:
     runs-on: ubuntu-latest
+    # Creating a release and uploading its assets counts as writing contents.
+    permissions:
+      contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4.4.0
         with:
           # Allow goreleaser to access older tag information.
           fetch-depth: 0
-      - uses: actions/setup-go@v5
+          persist-credentials: false
+      - uses: actions/setup-go@v5.6.0
         with:
           go-version-file: 'go.mod'
-          cache: true
+          # No cache in the release: a cache written by another run must not
+          # end up in a signed build.
+          cache: false
       - name: Import GPG key
-        uses: crazy-max/ghaction-import-gpg@v6
+        uses: crazy-max/ghaction-import-gpg@v6.3.0
         id: import_gpg
         with:
           gpg_private_key: ${{ secrets.REGISTRY_GPG_PRIVATE_KEY }}
           passphrase: ${{ secrets.REGISTRY_GPG_PRIVATE_KEY_PASSPHRASE }}
       - name: Run GoReleaser
-        uses: goreleaser/goreleaser-action@v6
+        uses: goreleaser/goreleaser-action@v6.4.0
         with:
           args: release --clean
         env:
