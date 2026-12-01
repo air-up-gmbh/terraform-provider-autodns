@@ -18,7 +18,7 @@ permissions: {}
 
 jobs:
   verify:
-    runs-on: ubuntu-latest
+    runs-on: ubicloud-standard-2
     timeout-minutes: 5
     permissions:
       contents: read
@@ -37,7 +37,7 @@ jobs:
   # injection, missing permissions). Any finding fails the job: fix it, or add
   # `# zizmor: ignore[<audit>] <reason>` on the line when it is intended.
   zizmor:
-    runs-on: ubuntu-latest
+    runs-on: ubicloud-standard-2
     timeout-minutes: 5
     permissions:
       contents: read
